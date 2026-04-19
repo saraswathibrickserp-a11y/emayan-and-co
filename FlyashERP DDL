@@ -1,0 +1,261 @@
+create table public.activity_log (
+  id uuid not null default gen_random_uuid (),
+  timestamp timestamp without time zone not null,
+  type text null,
+  description text null,
+  details jsonb null,
+  constraint activity_log_pkey primary key (id)
+) TABLESPACE pg_default;
+
+create table public.attendance_records (
+  id uuid not null default gen_random_uuid (),
+  date date not null,
+  worker_id uuid null,
+  status text null,
+  ot_hours numeric null,
+  notes text null,
+  constraint attendance_records_pkey primary key (id),
+  constraint attendance_records_worker_id_fkey foreign KEY (worker_id) references workers (id),
+  constraint attendance_records_status_check check (
+    (
+      status = any (
+        array[
+          'Present'::text,
+          'Absent'::text,
+          'Half Day'::text,
+          'Load'::text
+        ]
+      )
+    )
+  )
+) TABLESPACE pg_default;
+
+create table public.expenses (
+  id uuid not null default gen_random_uuid (),
+  date date not null,
+  title text null,
+  category text null,
+  amount numeric not null,
+  notes text null,
+  damaged_bricks integer null,
+  constraint expenses_pkey primary key (id)
+) TABLESPACE pg_default;
+
+create table public.materials (
+  id serial not null,
+  name text not null,
+  default_unit text null default 'KG'::text,
+  created_at timestamp with time zone null default now(),
+  constraint materials_pkey primary key (id),
+  constraint materials_name_key unique (name)
+) TABLESPACE pg_default;
+
+create table public.opening_stock (
+  id serial not null,
+  material_id integer null,
+  quantity numeric not null,
+  price numeric not null,
+  constraint opening_stock_pkey primary key (id),
+  constraint opening_stock_material_id_fkey foreign KEY (material_id) references materials (id)
+) TABLESPACE pg_default;
+
+create table public.production_runs (
+  id uuid not null default gen_random_uuid (),
+  date date not null,
+  bricks_produced integer not null,
+  total_material_cost numeric not null,
+  constraint production_runs_pkey primary key (id)
+) TABLESPACE pg_default;
+
+create table public.purchase_payments (
+  id uuid not null default gen_random_uuid (),
+  purchase_id uuid null,
+  date date not null,
+  amount numeric not null,
+  mode text null,
+  notes text null,
+  constraint purchase_payments_pkey primary key (id),
+  constraint purchase_payments_purchase_id_fkey foreign KEY (purchase_id) references purchases (id) on delete CASCADE,
+  constraint purchase_payments_mode_check check (
+    (
+      mode = any (
+        array[
+          'Cash'::text,
+          'Bank Transfer'::text,
+          'UPI'::text,
+          'Cheque'::text,
+          'Other'::text
+        ]
+      )
+    )
+  )
+) TABLESPACE pg_default;
+
+create index IF not exists idx_purchase_payments_purchase_id on public.purchase_payments using btree (purchase_id) TABLESPACE pg_default;
+
+create table public.purchases (
+  id uuid not null default gen_random_uuid (),
+  date date not null,
+  material_id integer null,
+  quantity numeric not null,
+  amount numeric not null,
+  vendor_id uuid null,
+  payment_status text null default 'Unpaid'::text,
+  constraint purchases_pkey primary key (id),
+  constraint purchases_material_id_fkey foreign KEY (material_id) references materials (id),
+  constraint purchases_vendor_id_fkey foreign KEY (vendor_id) references vendors (id),
+  constraint purchases_payment_status_check check (
+    (
+      payment_status = any (
+        array[
+          'Paid'::text,
+          'Unpaid'::text,
+          'Partially Paid'::text
+        ]
+      )
+    )
+  )
+) TABLESPACE pg_default;
+
+create table public.recipe_ingredients (
+  id bigserial not null,
+  recipe_id bigint not null,
+  material_id bigint not null,
+  quantity numeric(10, 4) not null,
+  constraint recipe_ingredients_pkey primary key (id),
+  constraint recipe_ingredients_recipe_id_material_id_key unique (recipe_id, material_id),
+  constraint recipe_ingredients_material_id_fkey foreign KEY (material_id) references materials (id) on delete CASCADE,
+  constraint recipe_ingredients_recipe_id_fkey foreign KEY (recipe_id) references recipes (id) on delete CASCADE
+) TABLESPACE pg_default;
+
+create table public.recipes (
+  id bigserial not null,
+  name text not null,
+  description text null,
+  is_active boolean null default true,
+  created_at timestamp with time zone null default now(),
+  updated_at timestamp with time zone null default now(),
+  constraint recipes_pkey primary key (id)
+) TABLESPACE pg_default;
+
+create trigger update_recipes_updated_at BEFORE
+update on recipes for EACH row
+execute FUNCTION update_updated_at_column ();
+
+create table public.sale_payments (
+  id uuid not null default gen_random_uuid (),
+  sale_id uuid null,
+  date date not null,
+  amount numeric not null,
+  mode text null,
+  notes text null,
+  constraint sale_payments_pkey primary key (id),
+  constraint sale_payments_sale_id_fkey foreign KEY (sale_id) references sales (id),
+  constraint sale_payments_mode_check check (
+    (
+      mode = any (
+        array[
+          'Cash'::text,
+          'Bank Transfer'::text,
+          'UPI'::text,
+          'Cheque'::text,
+          'Other'::text
+        ]
+      )
+    )
+  )
+) TABLESPACE pg_default;
+
+create table public.sales (
+  id uuid not null default gen_random_uuid (),
+  date date not null,
+  particulars text null,
+  bill_no text null,
+  bricks_sold integer null,
+  price_per_brick numeric null,
+  amount numeric not null,
+  payment_status text null,
+  constraint sales_pkey primary key (id),
+  constraint sales_payment_status_check check (
+    (
+      payment_status = any (
+        array[
+          'Paid'::text,
+          'Unpaid'::text,
+          'Partially Paid'::text
+        ]
+      )
+    )
+  )
+) TABLESPACE pg_default;
+
+create table public.settings (
+  id integer not null default 1,
+  company_profile jsonb not null default '{}'::jsonb,
+  opening_brick_stock numeric null default 0,
+  opening_brick_value numeric null default 0,
+  opening_brick_stock_last_updated timestamp with time zone null default now(),
+  updated_at timestamp with time zone null default now(),
+  constraint settings_pkey primary key (id),
+  constraint singleton_row check ((id = 1))
+) TABLESPACE pg_default;
+
+create table public.vendor_payments (
+  id uuid not null default gen_random_uuid (),
+  date date not null,
+  vendor_id uuid null,
+  amount numeric not null,
+  mode text null,
+  notes text null,
+  constraint vendor_payments_pkey primary key (id),
+  constraint vendor_payments_vendor_id_fkey foreign KEY (vendor_id) references vendors (id),
+  constraint vendor_payments_mode_check check (
+    (
+      mode = any (
+        array[
+          'Cash'::text,
+          'Bank Transfer'::text,
+          'UPI'::text,
+          'Cheque'::text,
+          'Other'::text
+        ]
+      )
+    )
+  )
+) TABLESPACE pg_default;
+
+create table public.vendors (
+  id uuid not null default gen_random_uuid (),
+  name text not null,
+  contact_person text null,
+  phone text null,
+  email text null,
+  address text null,
+  payment_terms text null,
+  constraint vendors_pkey primary key (id)
+) TABLESPACE pg_default;
+
+
+create table public.workers (
+  id uuid not null default gen_random_uuid (),
+  worker_id text null,
+  name text not null,
+  contact_number text null,
+  designation text null,
+  constraint workers_pkey primary key (id),
+  constraint workers_worker_id_key unique (worker_id)
+) TABLESPACE pg_default;
+
+
+CREATE TABLE IF NOT EXISTS worker_advances (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    worker_id uuid REFERENCES workers(id) ON DELETE CASCADE,
+    amount numeric NOT NULL,
+    date date NOT NULL,
+    notes text,
+    created_at timestamptz DEFAULT now()
+);
+
+-- If you already have salary_records, just add this column:
+ALTER TABLE salary_records
+  ADD COLUMN IF NOT EXISTS advance_deducted numeric DEFAULT 0;

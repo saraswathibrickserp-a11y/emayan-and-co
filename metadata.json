@@ -1,0 +1,5 @@
+{
+  "name": "FlyAsh ERP Latest Salary Jawan",
+  "description": "A single-page application for a brick manufacturing company to manage inventory, production, sales, expenses, and generate profit & loss statements. It features weighted-average costing for materials, recipe-based consumption, and a demo mode with client-side persistence.",
+  "requestFramePermissions": []
+}

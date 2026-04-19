@@ -1,0 +1,635 @@
+-- WARNING: This schema is for context only and is not meant to be run.
+-- Table order and constraints may not be valid for execution.
+
+CREATE TABLE public.activity_log (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  timestamp timestamp with time zone DEFAULT now(),
+  type text NOT NULL,
+  description text NOT NULL,
+  details jsonb DEFAULT '{}'::jsonb,
+  CONSTRAINT activity_log_pkey PRIMARY KEY (id)
+);
+CREATE TABLE public.app_settings (
+  id uuid NOT NULL DEFAULT uuid_generate_v4(),
+  ledger_expense_categories ARRAY DEFAULT '{}'::text[],
+  other_expense_categories ARRAY DEFAULT '{}'::text[],
+  opening_brick_stock numeric DEFAULT 0,
+  opening_brick_value numeric DEFAULT 0,
+  updated_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT app_settings_pkey PRIMARY KEY (id)
+);
+CREATE TABLE public.attachments (
+  id uuid NOT NULL DEFAULT uuid_generate_v4(),
+  project_id uuid,
+  owner_type USER-DEFINED NOT NULL,
+  owner_id uuid NOT NULL,
+  file_path text,
+  file_type text,
+  document_name text,
+  category text,
+  notes text,
+  metadata jsonb,
+  uploaded_by text,
+  uploaded_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT attachments_pkey PRIMARY KEY (id),
+  CONSTRAINT attachments_project_id_fkey FOREIGN KEY (project_id) REFERENCES public.projects(id)
+);
+CREATE TABLE public.attendance_records (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  worker_id uuid,
+  date date NOT NULL,
+  status text NOT NULL,
+  source text NOT NULL,
+  source_ref_id uuid,
+  notes text,
+  ot_hours numeric DEFAULT 0,
+  created_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT attendance_records_pkey PRIMARY KEY (id),
+  CONSTRAINT attendance_records_worker_id_fkey FOREIGN KEY (worker_id) REFERENCES public.workers(id)
+);
+CREATE TABLE public.audit_log (
+  id uuid NOT NULL DEFAULT uuid_generate_v4(),
+  table_name text NOT NULL,
+  record_id uuid NOT NULL,
+  user_id text,
+  action text,
+  old_value jsonb,
+  new_value jsonb,
+  timestamp timestamp with time zone DEFAULT now(),
+  CONSTRAINT audit_log_pkey PRIMARY KEY (id)
+);
+CREATE TABLE public.bill_payments (
+  id uuid NOT NULL DEFAULT uuid_generate_v4(),
+  bill_id uuid,
+  date date NOT NULL,
+  amount numeric DEFAULT 0,
+  notes text,
+  created_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT bill_payments_pkey PRIMARY KEY (id),
+  CONSTRAINT bill_payments_bill_id_fkey FOREIGN KEY (bill_id) REFERENCES public.bills(id)
+);
+CREATE TABLE public.bills (
+  id uuid NOT NULL DEFAULT uuid_generate_v4(),
+  project_id uuid,
+  bill_number text NOT NULL,
+  bill_type text,
+  bill_date date NOT NULL,
+  work_description text,
+  bill_amount numeric DEFAULT 0,
+  deductions jsonb DEFAULT '[]'::jsonb,
+  net_payable_amount numeric DEFAULT 0,
+  submitted_to text,
+  approved_by text,
+  approval_date date,
+  payment_status USER-DEFINED DEFAULT 'Pending'::bill_status,
+  remarks text,
+  created_at timestamp with time zone DEFAULT now(),
+  updated_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT bills_pkey PRIMARY KEY (id),
+  CONSTRAINT bills_project_id_fkey FOREIGN KEY (project_id) REFERENCES public.projects(id)
+);
+CREATE TABLE public.commissions (
+  id uuid NOT NULL DEFAULT uuid_generate_v4(),
+  project_id uuid,
+  date date NOT NULL,
+  person_name text,
+  role text,
+  commission_type USER-DEFINED,
+  description text,
+  amount numeric DEFAULT 0,
+  status USER-DEFINED DEFAULT 'Pending'::commission_status,
+  paid_date date,
+  payment_mode USER-DEFINED,
+  created_at timestamp with time zone DEFAULT now(),
+  updated_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT commissions_pkey PRIMARY KEY (id),
+  CONSTRAINT commissions_project_id_fkey FOREIGN KEY (project_id) REFERENCES public.projects(id)
+);
+CREATE TABLE public.company_profile (
+  id uuid NOT NULL DEFAULT uuid_generate_v4(),
+  name text NOT NULL,
+  owner_name text,
+  mobile text,
+  whatsapp text,
+  address text,
+  gst text,
+  logo text,
+  email text,
+  hsn text,
+  state text,
+  declaration text,
+  created_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT company_profile_pkey PRIMARY KEY (id)
+);
+CREATE TABLE public.expenses (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  date date NOT NULL,
+  title text NOT NULL,
+  category text NOT NULL,
+  amount numeric NOT NULL,
+  notes text,
+  damaged_bricks integer,
+  created_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT expenses_pkey PRIMARY KEY (id)
+);
+CREATE TABLE public.global_materials (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  name text NOT NULL UNIQUE,
+  base_unit text,
+  created_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT global_materials_pkey PRIMARY KEY (id)
+);
+CREATE TABLE public.global_purchases (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  global_material_id uuid,
+  date date NOT NULL,
+  quantity numeric NOT NULL,
+  price_per_unit numeric DEFAULT 0,
+  total_amount numeric DEFAULT (quantity * price_per_unit),
+  vendor_id uuid,
+  notes text,
+  created_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT global_purchases_pkey PRIMARY KEY (id),
+  CONSTRAINT global_purchases_global_material_id_fkey FOREIGN KEY (global_material_id) REFERENCES public.global_materials(id),
+  CONSTRAINT global_purchases_vendor_id_fkey FOREIGN KEY (vendor_id) REFERENCES public.vendors(id)
+);
+CREATE TABLE public.inventory_movements (
+  id uuid NOT NULL DEFAULT uuid_generate_v4(),
+  project_id uuid,
+  material_id uuid,
+  date date NOT NULL,
+  qty_in numeric DEFAULT 0,
+  qty_out numeric DEFAULT 0,
+  unit text,
+  reason USER-DEFINED,
+  reference_id uuid,
+  created_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT inventory_movements_pkey PRIMARY KEY (id),
+  CONSTRAINT inventory_movements_material_id_fkey FOREIGN KEY (material_id) REFERENCES public.material_master(id),
+  CONSTRAINT inventory_movements_project_id_fkey FOREIGN KEY (project_id) REFERENCES public.projects(id)
+);
+CREATE TABLE public.invoices (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  sale_id uuid,
+  bill_no text NOT NULL,
+  invoice_date date NOT NULL,
+  invoice_data jsonb NOT NULL,
+  totals jsonb,
+  created_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT invoices_pkey PRIMARY KEY (id),
+  CONSTRAINT invoices_sale_id_fkey FOREIGN KEY (sale_id) REFERENCES public.sales(id)
+);
+CREATE TABLE public.ledger_expenses (
+  id uuid NOT NULL DEFAULT uuid_generate_v4(),
+  ledger_id uuid,
+  category text,
+  title text,
+  amount numeric DEFAULT 0,
+  date date,
+  created_at timestamp with time zone DEFAULT now(),
+  updated_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT ledger_expenses_pkey PRIMARY KEY (id),
+  CONSTRAINT ledger_expenses_ledger_id_fkey FOREIGN KEY (ledger_id) REFERENCES public.ledgers(id)
+);
+CREATE TABLE public.ledgers (
+  id uuid NOT NULL DEFAULT uuid_generate_v4(),
+  project_id uuid,
+  supervisor_id uuid,
+  date date NOT NULL,
+  opening_balance numeric DEFAULT 0,
+  credit numeric DEFAULT 0,
+  cost numeric DEFAULT 0,
+  status USER-DEFINED DEFAULT 'Draft'::ledger_status,
+  notes text,
+  created_by text,
+  created_at timestamp with time zone DEFAULT now(),
+  updated_at timestamp with time zone DEFAULT now(),
+  expenses_total numeric DEFAULT 0,
+  closing_balance numeric DEFAULT 0,
+  CONSTRAINT ledgers_pkey PRIMARY KEY (id),
+  CONSTRAINT ledgers_project_id_fkey FOREIGN KEY (project_id) REFERENCES public.projects(id),
+  CONSTRAINT ledgers_supervisor_id_fkey FOREIGN KEY (supervisor_id) REFERENCES public.supervisors(id)
+);
+CREATE TABLE public.material_allocations (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  global_material_id uuid NOT NULL,
+  business_type text NOT NULL CHECK (business_type = ANY (ARRAY['GOVSITE'::text, 'FLYASH'::text, 'PAVER'::text])),
+  quantity numeric NOT NULL CHECK (quantity > 0::numeric),
+  allocation_date date DEFAULT CURRENT_DATE,
+  reference_id uuid,
+  notes text,
+  created_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT material_allocations_pkey PRIMARY KEY (id),
+  CONSTRAINT material_allocations_global_material_id_fkey FOREIGN KEY (global_material_id) REFERENCES public.global_materials(id)
+);
+CREATE TABLE public.material_master (
+  id uuid NOT NULL DEFAULT uuid_generate_v4(),
+  name text NOT NULL,
+  default_unit text,
+  default_price numeric DEFAULT 0,
+  reorder_threshold numeric DEFAULT 0,
+  created_at timestamp with time zone DEFAULT now(),
+  updated_at timestamp with time zone DEFAULT now(),
+  global_material_id uuid,
+  CONSTRAINT material_master_pkey PRIMARY KEY (id),
+  CONSTRAINT fk_material_master_global FOREIGN KEY (global_material_id) REFERENCES public.global_materials(id)
+);
+CREATE TABLE public.material_purchases (
+  id uuid NOT NULL DEFAULT uuid_generate_v4(),
+  project_id uuid,
+  date date NOT NULL,
+  supplier_id uuid,
+  material_id uuid,
+  quantity numeric DEFAULT 0,
+  unit text,
+  price_per_unit numeric DEFAULT 0,
+  vehicle_rent numeric DEFAULT 0,
+  other_charges numeric DEFAULT 0,
+  notes text,
+  created_at timestamp with time zone DEFAULT now(),
+  updated_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT material_purchases_pkey PRIMARY KEY (id),
+  CONSTRAINT material_purchases_material_id_fkey FOREIGN KEY (material_id) REFERENCES public.material_master(id),
+  CONSTRAINT material_purchases_project_id_fkey FOREIGN KEY (project_id) REFERENCES public.projects(id),
+  CONSTRAINT material_purchases_supplier_id_fkey FOREIGN KEY (supplier_id) REFERENCES public.vendors(id)
+);
+CREATE TABLE public.materials (
+  id bigint GENERATED ALWAYS AS IDENTITY NOT NULL,
+  name text NOT NULL UNIQUE,
+  created_at timestamp with time zone DEFAULT now(),
+  global_material_id uuid,
+  CONSTRAINT materials_pkey PRIMARY KEY (id),
+  CONSTRAINT fk_flyash_materials_global FOREIGN KEY (global_material_id) REFERENCES public.global_materials(id)
+);
+CREATE TABLE public.opening_stock (
+  material_id bigint NOT NULL,
+  quantity numeric NOT NULL DEFAULT 0,
+  price numeric NOT NULL DEFAULT 0,
+  updated_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT opening_stock_pkey PRIMARY KEY (material_id),
+  CONSTRAINT opening_stock_material_id_fkey FOREIGN KEY (material_id) REFERENCES public.materials(id)
+);
+CREATE TABLE public.other_expenses (
+  id uuid NOT NULL DEFAULT uuid_generate_v4(),
+  project_id uuid,
+  date date NOT NULL,
+  particulars text,
+  category text,
+  amount numeric DEFAULT 0,
+  vendor_id uuid,
+  notes text,
+  created_at timestamp with time zone DEFAULT now(),
+  updated_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT other_expenses_pkey PRIMARY KEY (id),
+  CONSTRAINT other_expenses_project_id_fkey FOREIGN KEY (project_id) REFERENCES public.projects(id),
+  CONSTRAINT other_expenses_vendor_id_fkey FOREIGN KEY (vendor_id) REFERENCES public.vendors(id)
+);
+CREATE TABLE public.paver_inventory_ledger (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  material_id bigint,
+  date date NOT NULL,
+  batch_id uuid,
+  quantity_used numeric NOT NULL,
+  cost_per_unit numeric NOT NULL,
+  total_cost numeric DEFAULT (quantity_used * cost_per_unit),
+  created_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT paver_inventory_ledger_pkey PRIMARY KEY (id),
+  CONSTRAINT paver_inventory_ledger_material_id_fkey FOREIGN KEY (material_id) REFERENCES public.paver_materials(id)
+);
+CREATE TABLE public.paver_materials (
+  id bigint GENERATED ALWAYS AS IDENTITY NOT NULL,
+  name text NOT NULL UNIQUE,
+  category text NOT NULL CHECK (category = ANY (ARRAY['Aggregate'::text, 'Cement'::text, 'Pigment'::text])),
+  default_unit text NOT NULL CHECK (default_unit = ANY (ARRAY['KG'::text, 'TON'::text, 'BAG'::text])),
+  opening_quantity numeric NOT NULL DEFAULT 0,
+  opening_rate numeric NOT NULL DEFAULT 0,
+  opening_value numeric DEFAULT (opening_quantity * opening_rate),
+  is_active boolean NOT NULL DEFAULT true,
+  created_at timestamp with time zone DEFAULT now(),
+  global_material_id uuid,
+  CONSTRAINT paver_materials_pkey PRIMARY KEY (id),
+  CONSTRAINT fk_paver_materials_global FOREIGN KEY (global_material_id) REFERENCES public.global_materials(id)
+);
+CREATE TABLE public.paver_production_runs (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  date date NOT NULL,
+  paver_type text NOT NULL,
+  quantity_produced integer NOT NULL,
+  total_material_cost numeric NOT NULL,
+  assigned_workers jsonb DEFAULT '[]'::jsonb,
+  created_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT paver_production_runs_pkey PRIMARY KEY (id)
+);
+CREATE TABLE public.paver_recipes (
+  id bigint GENERATED ALWAYS AS IDENTITY NOT NULL,
+  paver_type text NOT NULL,
+  material_id bigint,
+  quantity_per_unit numeric NOT NULL DEFAULT 0,
+  created_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT paver_recipes_pkey PRIMARY KEY (id),
+  CONSTRAINT paver_recipes_material_id_fkey FOREIGN KEY (material_id) REFERENCES public.paver_materials(id)
+);
+CREATE TABLE public.paver_reports (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  report_type text NOT NULL,
+  report_data jsonb NOT NULL,
+  generated_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT paver_reports_pkey PRIMARY KEY (id)
+);
+CREATE TABLE public.people (
+  id uuid NOT NULL DEFAULT uuid_generate_v4(),
+  name text NOT NULL,
+  role text,
+  created_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT people_pkey PRIMARY KEY (id)
+);
+CREATE TABLE public.plant (
+  id uuid NOT NULL DEFAULT uuid_generate_v4(),
+  name text NOT NULL,
+  code text,
+  type text,
+  owner USER-DEFINED NOT NULL,
+  vendor_id uuid,
+  cost_per_hour numeric DEFAULT 0,
+  maintenance_interval_hours numeric DEFAULT 0,
+  last_maintenance_hours numeric DEFAULT 0,
+  created_at timestamp with time zone DEFAULT now(),
+  updated_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT plant_pkey PRIMARY KEY (id),
+  CONSTRAINT plant_vendor_id_fkey FOREIGN KEY (vendor_id) REFERENCES public.vendors(id)
+);
+CREATE TABLE public.plant_expenses (
+  id uuid NOT NULL DEFAULT uuid_generate_v4(),
+  project_id uuid,
+  date date NOT NULL,
+  particulars text,
+  amount numeric DEFAULT 0,
+  details text,
+  created_at timestamp with time zone DEFAULT now(),
+  updated_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT plant_expenses_pkey PRIMARY KEY (id),
+  CONSTRAINT plant_expenses_project_id_fkey FOREIGN KEY (project_id) REFERENCES public.projects(id)
+);
+CREATE TABLE public.plant_logs (
+  id uuid NOT NULL DEFAULT uuid_generate_v4(),
+  project_id uuid,
+  plant_id uuid,
+  date date NOT NULL,
+  start_reading numeric,
+  end_reading numeric,
+  total_hours numeric,
+  cost_per_hour numeric,
+  total_cost numeric,
+  notes text,
+  created_at timestamp with time zone DEFAULT now(),
+  updated_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT plant_logs_pkey PRIMARY KEY (id),
+  CONSTRAINT plant_logs_plant_id_fkey FOREIGN KEY (plant_id) REFERENCES public.plant(id),
+  CONSTRAINT plant_logs_project_id_fkey FOREIGN KEY (project_id) REFERENCES public.projects(id)
+);
+CREATE TABLE public.production_runs (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  date date NOT NULL,
+  bricks_produced integer NOT NULL,
+  total_material_cost numeric NOT NULL,
+  assigned_workers jsonb DEFAULT '[]'::jsonb,
+  created_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT production_runs_pkey PRIMARY KEY (id)
+);
+CREATE TABLE public.project_supervisors (
+  project_id uuid NOT NULL,
+  supervisor_id uuid NOT NULL,
+  CONSTRAINT project_supervisors_pkey PRIMARY KEY (project_id, supervisor_id),
+  CONSTRAINT project_supervisors_project_id_fkey FOREIGN KEY (project_id) REFERENCES public.projects(id),
+  CONSTRAINT project_supervisors_supervisor_id_fkey FOREIGN KEY (supervisor_id) REFERENCES public.supervisors(id)
+);
+CREATE TABLE public.project_vendors (
+  project_id uuid NOT NULL,
+  vendor_id uuid NOT NULL,
+  CONSTRAINT project_vendors_pkey PRIMARY KEY (project_id, vendor_id),
+  CONSTRAINT project_vendors_project_id_fkey FOREIGN KEY (project_id) REFERENCES public.projects(id),
+  CONSTRAINT project_vendors_vendor_id_fkey FOREIGN KEY (vendor_id) REFERENCES public.vendors(id)
+);
+CREATE TABLE public.projects (
+  id uuid NOT NULL DEFAULT uuid_generate_v4(),
+  name text NOT NULL,
+  contract_number text,
+  department text,
+  location text,
+  start_date date,
+  end_date date,
+  status USER-DEFINED DEFAULT 'Draft'::project_status,
+  contract_estimate numeric DEFAULT 0,
+  total_length_km numeric,
+  notes text,
+  created_at timestamp with time zone DEFAULT now(),
+  updated_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT projects_pkey PRIMARY KEY (id)
+);
+CREATE TABLE public.purchase_payments (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  purchase_id uuid,
+  date date NOT NULL,
+  amount numeric NOT NULL,
+  mode USER-DEFINED NOT NULL,
+  notes text,
+  created_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT purchase_payments_pkey PRIMARY KEY (id),
+  CONSTRAINT purchase_payments_purchase_id_fkey FOREIGN KEY (purchase_id) REFERENCES public.purchases(id)
+);
+CREATE TABLE public.purchases (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  date date NOT NULL,
+  material_id bigint,
+  quantity numeric NOT NULL,
+  amount numeric NOT NULL,
+  vendor_id uuid,
+  created_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT purchases_pkey PRIMARY KEY (id),
+  CONSTRAINT purchases_material_id_fkey FOREIGN KEY (material_id) REFERENCES public.materials(id),
+  CONSTRAINT purchases_vendor_id_fkey FOREIGN KEY (vendor_id) REFERENCES public.vendors(id)
+);
+CREATE TABLE public.recipe_ingredients (
+  id bigint GENERATED ALWAYS AS IDENTITY NOT NULL,
+  recipe_id bigint,
+  material_id bigint,
+  quantity numeric NOT NULL DEFAULT 0,
+  CONSTRAINT recipe_ingredients_pkey PRIMARY KEY (id),
+  CONSTRAINT recipe_ingredients_material_id_fkey FOREIGN KEY (material_id) REFERENCES public.materials(id),
+  CONSTRAINT recipe_ingredients_recipe_id_fkey FOREIGN KEY (recipe_id) REFERENCES public.recipes(id)
+);
+CREATE TABLE public.recipes (
+  id bigint GENERATED ALWAYS AS IDENTITY NOT NULL,
+  name text NOT NULL,
+  is_active boolean DEFAULT false,
+  created_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT recipes_pkey PRIMARY KEY (id)
+);
+CREATE TABLE public.salary_records (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  worker_id uuid,
+  date date NOT NULL,
+  gross_salary numeric NOT NULL,
+  salary numeric NOT NULL,
+  advance_deducted numeric DEFAULT 0,
+  created_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT salary_records_pkey PRIMARY KEY (id),
+  CONSTRAINT salary_records_worker_id_fkey FOREIGN KEY (worker_id) REFERENCES public.workers(id)
+);
+CREATE TABLE public.sale_payments (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  sale_id uuid,
+  date date NOT NULL,
+  amount numeric NOT NULL,
+  mode text NOT NULL,
+  notes text,
+  created_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT sale_payments_pkey PRIMARY KEY (id),
+  CONSTRAINT sale_payments_sale_id_fkey FOREIGN KEY (sale_id) REFERENCES public.sales(id)
+);
+CREATE TABLE public.sales (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  date date NOT NULL,
+  bill_no text NOT NULL UNIQUE,
+  particulars text NOT NULL,
+  bricks_sold integer,
+  price_per_brick numeric,
+  amount numeric NOT NULL,
+  labour_type text DEFAULT 'Nil'::text,
+  piece_rate numeric DEFAULT 0,
+  assigned_workers jsonb DEFAULT '[]'::jsonb,
+  invoice jsonb,
+  vehicle_id uuid,
+  created_at timestamp with time zone DEFAULT now(),
+  driver_id uuid,
+  previous_balance numeric DEFAULT 0,
+  CONSTRAINT sales_pkey PRIMARY KEY (id),
+  CONSTRAINT sales_driver_id_fkey FOREIGN KEY (driver_id) REFERENCES public.workers(id),
+  CONSTRAINT sales_vehicle_id_fkey FOREIGN KEY (vehicle_id) REFERENCES public.vehicles(id)
+);
+CREATE TABLE public.settings (
+  id integer NOT NULL CHECK (id = 1),
+  company_profile jsonb,
+  opening_brick_stock integer DEFAULT 0,
+  opening_brick_value numeric DEFAULT 0,
+  updated_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT settings_pkey PRIMARY KEY (id)
+);
+CREATE TABLE public.supervisors (
+  id uuid NOT NULL DEFAULT uuid_generate_v4(),
+  name text NOT NULL,
+  phone text,
+  email text,
+  notes text,
+  created_at timestamp with time zone DEFAULT now(),
+  updated_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT supervisors_pkey PRIMARY KEY (id)
+);
+CREATE TABLE public.vehicle_logs (
+  id uuid NOT NULL DEFAULT uuid_generate_v4(),
+  project_id uuid,
+  vehicle_id uuid,
+  vehicle_type USER-DEFINED NOT NULL,
+  vendor_id uuid,
+  vehicle_name text,
+  date date NOT NULL,
+  start_reading numeric,
+  end_reading numeric,
+  total_hours numeric,
+  cost_per_hour numeric,
+  total_cost numeric DEFAULT 0,
+  advance_paid numeric DEFAULT 0,
+  allocated_advance numeric DEFAULT 0,
+  notes text,
+  created_at timestamp with time zone DEFAULT now(),
+  updated_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT vehicle_logs_pkey PRIMARY KEY (id),
+  CONSTRAINT vehicle_logs_project_id_fkey FOREIGN KEY (project_id) REFERENCES public.projects(id),
+  CONSTRAINT vehicle_logs_vehicle_id_fkey FOREIGN KEY (vehicle_id) REFERENCES public.vehicle_master(id),
+  CONSTRAINT vehicle_logs_vendor_id_fkey FOREIGN KEY (vendor_id) REFERENCES public.vendors(id)
+);
+CREATE TABLE public.vehicle_master (
+  id uuid NOT NULL DEFAULT uuid_generate_v4(),
+  name text NOT NULL,
+  reg_number text,
+  owner_type USER-DEFINED NOT NULL,
+  default_cost_per_hour numeric DEFAULT 0,
+  created_at timestamp with time zone DEFAULT now(),
+  updated_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT vehicle_master_pkey PRIMARY KEY (id)
+);
+CREATE TABLE public.vehicles (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  vehicle_number text NOT NULL UNIQUE,
+  vehicle_type text,
+  owner_name text,
+  created_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT vehicles_pkey PRIMARY KEY (id)
+);
+CREATE TABLE public.vendor_payments (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  vendor_id uuid,
+  date date NOT NULL,
+  amount numeric NOT NULL,
+  mode USER-DEFINED NOT NULL,
+  notes text,
+  created_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT vendor_payments_pkey PRIMARY KEY (id),
+  CONSTRAINT vendor_payments_vendor_id_fkey FOREIGN KEY (vendor_id) REFERENCES public.vendors(id)
+);
+CREATE TABLE public.vendors (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  vendor_name text NOT NULL,
+  contact_person text,
+  phone_number text,
+  email text,
+  address text,
+  payment_terms text,
+  created_at timestamp with time zone DEFAULT now(),
+  opening_balance numeric DEFAULT 0,
+  gst_number text,
+  pan_number text,
+  service_type text,
+  notes text,
+  updated_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT vendors_pkey PRIMARY KEY (id)
+);
+CREATE TABLE public.worker_advances (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  worker_id uuid,
+  amount numeric NOT NULL,
+  date date NOT NULL,
+  notes text,
+  created_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT worker_advances_pkey PRIMARY KEY (id),
+  CONSTRAINT worker_advances_worker_id_fkey FOREIGN KEY (worker_id) REFERENCES public.workers(id)
+);
+CREATE TABLE public.worker_groups (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  group_name text NOT NULL UNIQUE,
+  salary_mode text NOT NULL CHECK (salary_mode = ANY (ARRAY['REGULAR'::text, 'PIECE_RATE'::text])),
+  daily_wage numeric DEFAULT 0,
+  piece_rate numeric DEFAULT 0,
+  piece_unit text,
+  is_active boolean NOT NULL DEFAULT true,
+  created_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT worker_groups_pkey PRIMARY KEY (id)
+);
+CREATE TABLE public.workers (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  worker_id text NOT NULL UNIQUE,
+  name text NOT NULL,
+  mobile text,
+  address text,
+  designation text,
+  group_id uuid,
+  joining_date date NOT NULL DEFAULT CURRENT_DATE,
+  status text DEFAULT 'ACTIVE'::text CHECK (status = ANY (ARRAY['ACTIVE'::text, 'INACTIVE'::text])),
+  opening_advance numeric DEFAULT 0,
+  salary_mode text NOT NULL DEFAULT 'REGULAR'::text CHECK (salary_mode = ANY (ARRAY['REGULAR'::text, 'PIECE_RATE'::text])),
+  daily_wage numeric NOT NULL DEFAULT 0,
+  piece_rate numeric NOT NULL DEFAULT 0,
+  created_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT workers_pkey PRIMARY KEY (id),
+  CONSTRAINT workers_group_id_fkey FOREIGN KEY (group_id) REFERENCES public.worker_groups(id)
+);    

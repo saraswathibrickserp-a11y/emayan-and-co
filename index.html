@@ -1,0 +1,130 @@
+
+<!DOCTYPE html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FlyAsh ERP</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Inter:wght@400;500;600&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['Inter', 'sans-serif'],
+              display: ['Poppins', 'sans-serif'],
+              mono: ['"Roboto Mono"', 'monospace'],
+            },
+            colors: {
+              background: '#F7F9FC',
+              'content-area': '#FFFFFF',
+              sidebar: '#FFFFFF',
+              primary: '#F97316',
+              'primary-hover': '#EA580C',
+              secondary: '#374151',
+              'text-primary': '#111827',
+              'text-secondary': '#374151',
+              'text-muted': '#6B7280',
+              'text-inactive': '#9CA3AF',
+              border: '#E5E7EB',
+              'row-alt': '#F1F5F9',
+              positive: '#16A34A',
+              negative: '#DC2626',
+              warning: '#F59E0B',
+              'accent-positive': '#16A34A',
+
+              // Component Specific (Light Mode)
+              'table-header': '#1F2937',
+              'table-header-bg': '#F1F5F9',
+              'table-row-hover': '#F8FAFC',
+              'input-border': '#D1D5DB',
+              'sidebar-active-bg': '#FFF7ED',
+              'dialog-header-bg': '#F9FAFB',
+
+              // Dark Theme Palette (Keeping existing but can be optimized if needed, though user focused on Light Mode)
+              'dark-background': '#171717',
+              'dark-content-area': '#262626',
+              'dark-card': 'rgba(30, 30, 30, 0.85)',
+              'dark-sidebar': '#000000',
+              'dark-primary': '#ff6600',
+              'dark-primary-hover': '#E06B00',
+              'dark-text-primary': '#ffffff',
+              'dark-text-secondary': '#b0b0b0',
+              'dark-text-inactive': '#6B7280',
+              'dark-border': '#333333',
+              'dark-row-alt': 'rgba(255, 255, 255, 0.05)',
+              'dark-positive': '#4ADE80',
+              'dark-negative': '#F87171',
+              'dark-warning': '#FBBF24',
+            },
+            borderRadius: {
+              'xl': '1rem',
+              '2xl': '1.5rem',
+              '3xl': '2rem',
+            },
+            boxShadow: {
+              'main': '0 10px 15px -3px rgb(0 0 0 / 0.05), 0 4px 6px -4px rgb(0 0 0 / 0.05)',
+              'glow-primary': '0 0 20px rgba(255, 122, 0, 0.5)',
+              'glow-negative': '0 0 15px 0 rgba(239, 68, 68, 0.5)',
+              'glow-positive': '0 0 15px 0 rgba(34, 197, 94, 0.5)',
+              'glow-warning': '0 0 15px 0 rgba(245, 158, 11, 0.5)',
+              'glow-primary-dark': '0 0 20px rgba(255, 102, 0, 0.7)',
+              'glow-negative-dark': '0 0 15px 0 rgba(248, 113, 113, 0.6)',
+              'glow-positive-dark': '0 0 15px 0 rgba(74, 222, 128, 0.6)',
+              'glow-warning-dark': '0 0 15px 0 rgba(251, 191, 36, 0.6)',
+            },
+            keyframes: {
+              'fade-in-up': {
+                '0%': { opacity: '0', transform: 'translateY(15px) scale(0.98)' },
+                '100%': { opacity: '1', transform: 'translateY(0) scale(1)' },
+              },
+              'slide-in-up': {
+                '0%': { transform: 'translateY(100%)' },
+                '100%': { transform: 'translateY(0)' },
+              },
+              'fade-in': {
+                '0%': { opacity: '0', transform: 'translateY(-5px)' },
+                '100%': { opacity: '1', transform: 'translateY(0)' },
+              },
+            },
+            animation: {
+              'fade-in-up': 'fade-in-up 0.5s ease-out forwards',
+              'slide-in-up': 'slide-in-up 0.5s cubic-bezier(0.25, 0.8, 0.25, 1) forwards',
+              'fade-in': 'fade-in 0.2s ease-in-out',
+            },
+          }
+        }
+      }
+    </script>
+    <script type="importmap">
+{
+  "imports": {
+    "react": "https://aistudiocdn.com/react@^19.1.1",
+    "react-dom/": "https://aistudiocdn.com/react-dom@^19.1.1/",
+    "react/": "https://aistudiocdn.com/react@^19.1.1/",
+    "recharts": "https://aistudiocdn.com/recharts@^3.2.0",
+    "framer-motion": "https://aistudiocdn.com/framer-motion@^11.2.12",
+    "react-dom": "https://aistudiocdn.com/react-dom@^19.1.1",
+    "@supabase/supabase-js": "https://aistudiocdn.com/@supabase/supabase-js@^2.84.0",
+    "path": "https://esm.sh/path@^0.12.7",
+    "vite": "https://esm.sh/vite@^7.3.0",
+    "@vitejs/plugin-react": "https://esm.sh/@vitejs/plugin-react@^5.1.2"
+  }
+}
+</script>
+  <link rel="stylesheet" href="/index.css">
+</head>
+  <body class="bg-background dark:bg-dark-background text-text-primary dark:text-dark-text-primary antialiased font-sans transition-colors duration-300">
+    <div id="root"></div>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.23/jspdf.plugin.autotable.min.js"></script>
+    <script src="https://unpkg.com/docx@8.2.2/build/index.js"></script>
+  <script type="module" src="/index.tsx"></script>
+</body>
+</html>
